@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090a0b">
+  <title>Hinterkaifeck, 1922 — A Fazenda</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root{color-scheme:dark;font-family:Georgia,"Times New Roman",serif;background:#08090a;color:#e8dfce}
+    *{box-sizing:border-box}
+    html,body,#game{width:100%;height:100%;margin:0;overflow:hidden}
+    body{background:#08090a}
+    canvas{display:block;width:100%;height:100%;touch-action:none}
+    #vignette,#grain{position:fixed;inset:0;pointer-events:none}
+    #vignette{background:radial-gradient(ellipse at center,transparent 36%,#0007 100%);z-index:2}
+    #grain{z-index:3;opacity:.13;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.27'/%3E")}
+    #hud{position:fixed;z-index:4;inset:0 0 auto;padding:calc(env(safe-area-inset-top) + 15px) 20px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 2px 6px #000}
+    .label{font:600 10px/1.4 system-ui,sans-serif;letter-spacing:.18em;color:#c9b797}
+    #chapter{font-size:12px;letter-spacing:.14em}
+    #objective{margin-top:5px;font:14px/1.4 Georgia,serif;color:#e8dfce}
+    #status{font:11px/1.7 system-ui,sans-serif;text-align:right;color:#c6bda9}
+    #status b{color:#e4c88f;font-size:13px}
+    #reticle{position:fixed;z-index:4;left:50%;top:50%;width:5px;height:5px;border:1px solid #e8dfceaa;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 8px #000}
+    #prompt{position:fixed;z-index:4;left:50%;top:calc(50% + 24px);transform:translateX(-50%);padding:6px 10px;background:#090909a6;border:1px solid #a68d6966;font:11px system-ui,sans-serif;letter-spacing:.06em;pointer-events:none;white-space:nowrap}
+    #actions{position:fixed;z-index:4;bottom:calc(env(safe-area-inset-bottom) + 18px);left:50%;transform:translateX(-50%);display:flex;gap:8px}
+    button{font:600 11px system-ui,sans-serif;letter-spacing:.08em;color:#eee2ce;background:#14120fdd;border:1px solid #a68d6977;border-radius:2px;padding:10px 13px;cursor:pointer}
+    button:hover{background:#372a1ddd;border-color:#c4a878}
+    #sound{position:fixed;z-index:4;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px)}
+    #overlay{position:fixed;z-index:8;inset:0;display:grid;place-items:center;padding:20px;background:#060707cf;backdrop-filter:blur(5px)}
+    #card{width:min(590px,100%);max-height:90vh;overflow:auto;padding:clamp(22px,5vw,42px);border:1px solid #86724f99;background:linear-gradient(145deg,#191713f5,#0b0c0bf5);box-shadow:0 18px 80px #000c}
+    #eyebrow{font:600 10px system-ui,sans-serif;letter-spacing:.22em;color:#c4a878}
+    h1{font-size:clamp(30px,7vw,54px);font-weight:400;line-height:1;margin:14px 0 9px}
+    h2{font-size:clamp(23px,5vw,34px);font-weight:400;margin:12px 0}
+    #subtitle{font:italic 16px Georgia,serif;color:#b9ad99}
+    #copy{font:15px/1.7 Georgia,serif;color:#ded5c5;margin:22px 0}
+    #copy p{margin:0 0 14px}
+    #go{margin-top:4px;padding:13px 18px;background:#624c2d;border-color:#c6a674;color:#fff4df}
+    #controls{margin-top:18px;padding-top:14px;border-top:1px solid #ffffff1a;color:#a89e8d;font:11px/1.9 system-ui,sans-serif}
+    #controls b{color:#e0d1b4}
+    #mobile{position:fixed;z-index:5;inset:auto 0 92px;display:none;pointer-events:none}
+    #mobile span{position:absolute;bottom:0;padding:10px 12px;border:1px solid #d5c6a655;border-radius:3px;background:#08090966;color:#ddd;font:10px system-ui,sans-serif}
+    #mobile span:first-child{left:14px}#mobile span:last-child{right:14px}
+    @media(max-width:700px){#hud{padding-inline:13px}#actions{left:14px;transform:none;bottom:calc(env(safe-area-inset-bottom) + 14px)}#actions button{padding:10px;font-size:10px}#sound{right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px)}#mobile{display:block}#objective{max-width:65vw}}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+  <div id="game"></div><div id="vignette"></div><div id="grain"></div>
+  <header id="hud">
+    <div><div class="label" id="chapter">HINTERKAIFECK // 31 DE MARÇO DE 1922</div><div id="objective">Encontre a primeira pista.</div></div>
+    <div id="status"><div>PISTAS <b id="clue-count">0 / 4</b></div><div>LANTERNA <b id="battery">100%</b></div><div>IMAGEM <b id="resolution">4K PRONTO</b></div></div>
+  </header>
+  <div id="reticle"></div><div id="prompt" hidden></div>
+  <div id="actions"><button id="interact" hidden>[ E ] INVESTIGAR</button><button id="hide" hidden>[ C ] ESCONDER</button></div>
+  <button id="sound">♫ SOM: LIGADO</button>
+  <div id="mobile"><span>ARRASTE PARA ANDAR</span><span>ARRASTE PARA OLHAR</span></div>
+  <section id="overlay"><div id="card">
+    <div id="eyebrow">ARQUIVO DE INVESTIGAÇÃO · BAVIERA, 1922</div>
+    <h1 id="title">HINTERKAIFECK</h1><div id="subtitle">A fazenda guarda o que a neve escondeu.</div>
+    <div id="copy"><p>Você é Elias Brandt, um investigador que voltou sozinho à fazenda isolada dias depois de um crime sem solução. A neve está derretendo. Há marcas no sótão, uma porta entreaberta e a sensação de que alguém ainda mora aqui.</p><p>Explore a casa, reúna quatro pistas e encontre a saída antes que a presença no escuro encontre você. Esta reconstrução é ficção; os detalhes históricos são identificados nas pistas.</p></div>
+    <button id="go">ENTRAR NA FAZENDA</button>
+    <div id="controls"><b>COMPUTADOR</b> WASD mover · mouse olhar · E investigar · C esconder-se · F lanterna<br><b>CELULAR</b> arraste à esquerda para andar e à direita para olhar; use os botões na tela.</div>
+  </div></section>
+  <script src="game.js?v=2"></script>
+</body>
+</html>
